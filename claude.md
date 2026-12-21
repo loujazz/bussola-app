@@ -36,8 +36,15 @@ bussola, allineamento, panorama, reset e l'assenza di errori JavaScript.
 - Punti e linee si salvano da soli nel browser (localStorage, chiave `bussola_stato_v1`) a ogni `renderAll()`
 - Testi inseriti dall'utente vanno passati da `esc()` prima di finire in `innerHTML`
 
+## Stile
+- Colori, raggi, ombre e font sono variabili in cima a `style.css` (`:root`): per cambiare tema si toccano solo quelle
+- Tema "topografico": verde bosco `--primary`, rosso bussola `--accent`, fondo carta `--paper`
+- Icone: `<symbol>` SVG in cima a `index.html`, usate con `<svg class="i"><use href="#i-nome"/></svg>`. Niente emoji nell'interfaccia
+- Etichette che cambiano con lo stato (Mostra/Nascondi bussola, Aggiungi/Annulla) sono due `<span class="lbl-off|lbl-on">` mostrate dal CSS in base alla classe `.on` / `.active`: il JS cambia solo la classe
+- La bussola SVG e il disegno del panorama non fanno parte del restyling: non modificarli senza richiesta esplicita
+
 ## Idee future
-- Restyling: sistema visivo unico, icone SVG al posto delle emoji, panorama più ricco
-- Carta con zoom, scala grafica, freccia del Nord
+- Panorama più ricco (creste a più livelli, punti della carta come vette) — solo su richiesta
+- Carta con zoom e scala grafica
 - Modalità guidata con verifica dell'errore in gradi; azimut e distanza automatici sulle linee
 - Pubblicazione su GitHub Pages e uso offline

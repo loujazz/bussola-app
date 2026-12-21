@@ -2,30 +2,74 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<title>Carta Topografica + Bussola</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bussola Topografica</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+<!-- Icone (stile a tratto, 24×24) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 32 32">
+    <circle cx="16" cy="16" r="15" fill="#1f6f5c"/>
+    <circle cx="16" cy="16" r="11.5" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>
+    <path d="M16 5.5 19.4 16h-6.8z" fill="#e4553a"/>
+    <path d="M16 26.5 12.6 16h6.8z" fill="#f4f1ea"/>
+    <circle cx="16" cy="16" r="1.9" fill="#16302a"/>
+  </symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 4v4.5h4.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 20V9M7.5 13.5 12 9l4.5 4.5M5 4h14"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/></symbol>
+  <symbol id="i-mountain" viewBox="0 0 24 24"><path d="m3 19.5 6.5-11 4 6.5 2.5-4 5 8.5z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5h4l10-10-4-4-10 10z"/><path d="m13 7 4 4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<!-- HOMEPAGE -->
 <div id="home-overlay">
-  <div id="home-card">
-    <div id="home-logo">🧭</div>
-    <h1 id="home-title">Bussola Topografica</h1>
-    <p id="home-desc">Impara a orientarti con carta e bussola. Posiziona i punti sulla mappa, leggi l'azimut e trovalo nel panorama reale.</p>
+  <div id="home-inner">
+    <div class="home-brand"><svg class="logo"><use href="#logo"/></svg><span>Bussola Topografica</span></div>
+    <h1 id="home-title">Dalla carta al terreno,<br>un azimut alla volta.</h1>
+    <p id="home-desc">Un laboratorio per imparare a orientarsi: segni i punti sulla carta, ricavi l&#39;azimut con la bussola e ritrovi la direzione nel panorama.</p>
     <ol id="home-steps">
-      <li>Aggiungi punti di interesse sulla mappa</li>
-      <li>Imposta la ghiera della bussola sull'azimut</li>
-      <li>Entra nel panorama e allinea l'ago al Nord</li>
+      <li>
+        <span class="step-ico"><svg class="i"><use href="#i-pin"/></svg></span>
+        <b><span class="step-n">1</span>Segna i punti</b>
+        <span>Posiziona partenza e meta sulla carta e collegale con una linea.</span>
+      </li>
+      <li>
+        <span class="step-ico"><svg class="i"><use href="#i-compass"/></svg></span>
+        <b><span class="step-n">2</span>Ricava l&#39;azimut</b>
+        <span>Allinea la bussola alla linea e ruota la ghiera fino al Nord della carta.</span>
+      </li>
+      <li>
+        <span class="step-ico"><svg class="i"><use href="#i-mountain"/></svg></span>
+        <b><span class="step-n">3</span>Trova la direzione</b>
+        <span>Nel panorama gira su te stesso finché l&#39;ago combacia: la freccia DIR indica dove andare.</span>
+      </li>
     </ol>
-    <button id="home-start" onclick="startApp()">Inizia →</button>
+    <button id="home-start" onclick="startApp()">Inizia <svg class="i"><use href="#i-arrow"/></svg></button>
   </div>
 </div>
 
+<!-- CARTA / PANORAMA -->
 <div id="map-wrap">
   <canvas id="panorama-canvas"></canvas>
-  <button id="view-toggle" onclick="toggleView()">🏔 Panorama</button>
-  <div id="direction-hint">✓ Allineato — segui la freccia DIR sulla bussola</div>
-  <img id="map-img" src="mappa.jpg" draggable="false"/>
+  <button id="view-toggle" onclick="toggleView()" title="Passa dalla carta al panorama e viceversa">
+    <span class="seg seg-map"><svg class="i"><use href="#i-map"/></svg>Carta</span>
+    <span class="seg seg-pano"><svg class="i"><use href="#i-mountain"/></svg>Panorama</span>
+  </button>
+  <div id="direction-hint"><svg class="i"><use href="#i-check"/></svg>Allineato — segui la freccia DIR sulla bussola</div>
+  <div id="add-hint">Tocca la carta per posizionare il punto</div>
+  <img id="map-img" src="mappa.jpg" draggable="false" alt="Carta topografica"/>
   <div id="overlay">
     <svg id="poi-svg" xmlns="http://www.w3.org/2000/svg">
       <defs><filter id="sh" x="-30%" y="-30%" width="160%" height="160%">
@@ -33,7 +77,9 @@
       </filter></defs>
     </svg>
   </div>
-
+  <div id="north-arrow" title="Nord della carta" aria-hidden="true">
+    <svg viewBox="0 0 24 34"><path class="na-n" d="M12 2 18 20 12 16.5z"/><path class="na-s" d="M12 2 6 20l6-3.5z"/><text x="12" y="31">N</text></svg>
+  </div>
   <!-- BUSSOLA
        Struttura logica:
        - compassWrap si sposta (drag)
@@ -137,93 +183,107 @@
 </div>
 
 <!-- PANNELLO -->
-<div id="panel">
-  <div id="panel-header">
-    <span id="panel-logo">🧭</span>
-    <span id="panel-app-name">Bussola Topografica</span>
-    <button id="panel-home-btn" onclick="showHome()" title="Mostra la homepage">&#8962;</button>
-  </div>
+<aside id="panel">
+  <header id="panel-header">
+    <svg class="logo"><use href="#logo"/></svg>
+    <div class="brand-text">
+      <span id="panel-app-name">Bussola Topografica</span>
+      <span class="brand-sub">Laboratorio di orientamento</span>
+    </div>
+    <button id="panel-home-btn" class="icon-btn" onclick="showHome()" title="Torna alla presentazione"><svg class="i"><use href="#i-home"/></svg></button>
+  </header>
+
   <div id="tabs">
-    <div class="tab active" onclick="switchTab('poi')">&#x1F4CD; Punti</div>
-    <div class="tab" onclick="switchTab('compass')">&#x1F9ED; Bussola</div>
-    <button id="home-btn" onclick="resetAll()" title="Ricomincia">&#8635;</button>
+    <div class="tabs-seg">
+      <div class="tab active" onclick="switchTab('poi')"><svg class="i"><use href="#i-pin"/></svg>Punti</div>
+      <div class="tab" onclick="switchTab('compass')"><svg class="i"><use href="#i-compass"/></svg>Bussola</div>
+    </div>
+    <button id="home-btn" class="icon-btn" onclick="resetAll()" title="Ricomincia: azzera bussola e vista"><svg class="i"><use href="#i-reset"/></svg></button>
   </div>
 
-  <!-- TAB POI -->
+  <!-- TAB PUNTI -->
   <div class="tab-content active" id="tab-poi">
     <div id="toolbar">
-      <button class="btn btn-add" id="btn-add" onclick="toggleAdd()">&#43; Aggiungi</button>
-      <button class="btn btn-export" onclick="exportJSON()">&#8595; JSON</button>
-      <button class="btn btn-import" onclick="document.getElementById('import-file').click()">&#8593; Import</button>
-      <button class="btn btn-map" onclick="document.getElementById('map-file').click()" title="Carica una nuova mappa (verrà ridimensionata a 900×900)">&#128506; Mappa</button>
+      <button class="btn btn-primary btn-add" id="btn-add" onclick="toggleAdd()">
+        <svg class="i"><use href="#i-plus"/></svg><span class="lbl-off">Aggiungi punto</span><span class="lbl-on">Annulla</span>
+      </button>
+      <div class="tool-row">
+        <button class="btn btn-ghost" onclick="exportJSON()" title="Scarica i punti come file JSON"><svg class="i"><use href="#i-download"/></svg>Esporta</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('import-file').click()" title="Carica i punti da un file JSON"><svg class="i"><use href="#i-upload"/></svg>Importa</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('map-file').click()" title="Carica un&#39;altra carta (ridimensionata a 900×900)"><svg class="i"><use href="#i-map"/></svg>Carta</button>
+      </div>
       <input type="file" id="import-file" accept=".json" style="display:none" onchange="importJSON(event)"/>
       <input type="file" id="map-file" accept="image/*" style="display:none" onchange="loadMapImage(event)"/>
     </div>
     <div id="poi-scroll">
-      <div class="empty-msg" id="empty-msg">Clicca <strong>+ Aggiungi</strong><br>poi tocca un punto sulla carta</div>
+      <div class="empty-msg" id="empty-msg">
+        <span class="empty-ico"><svg class="i"><use href="#i-pin"/></svg></span>
+        <b>Nessun punto sulla carta</b>
+        <span>Premi <em>Aggiungi punto</em> e tocca la carta per segnare la partenza o la meta.</span>
+      </div>
     </div>
     <div id="editor">
-      <div class="ed-title">&#9998; Modifica punto</div>
-      <div class="ed-row"><label class="ed-label">Nome</label><input class="ed-input" id="ed-name" placeholder="es. Cime di Romecchio"/></div>
-      <div class="ed-row"><label class="ed-label">Quota / valore</label><input class="ed-input" id="ed-value" placeholder="es. 1788 m"/></div>
-      <div class="ed-row"><label class="ed-label">Tipo</label>
-        <select class="ed-select" id="ed-type">
-          <option value="vetta">&#9651; Vetta</option>
-          <option value="passo">&#9711; Passo / Colle</option>
-          <option value="rifugio">&#9633; Rifugio / Bivacco</option>
-          <option value="altro">&#9670; Altro</option>
-        </select>
+      <div class="ed-title"><svg class="i"><use href="#i-edit"/></svg>Modifica punto</div>
+      <div class="ed-row"><label class="ed-label" for="ed-name">Nome</label><input class="ed-input" id="ed-name" placeholder="es. Cime di Romecchio"/></div>
+      <div class="ed-grid">
+        <div class="ed-row"><label class="ed-label" for="ed-value">Quota / valore</label><input class="ed-input" id="ed-value" placeholder="es. 1788 m"/></div>
+        <div class="ed-row"><label class="ed-label" for="ed-type">Tipo</label>
+          <select class="ed-select" id="ed-type">
+            <option value="vetta">&#9651; Vetta</option>
+            <option value="passo">&#9711; Passo / Colle</option>
+            <option value="rifugio">&#9633; Rifugio / Bivacco</option>
+            <option value="altro">&#9670; Altro</option>
+          </select>
+        </div>
       </div>
-      <div class="ed-row"><label class="ed-label">Descrizione</label><textarea class="ed-textarea" id="ed-desc" placeholder="Note, azimut, osservazioni..."></textarea></div>
-      <button class="ed-save" onclick="savePoi()">Salva punto</button>
+      <div class="ed-row"><label class="ed-label" for="ed-desc">Descrizione</label><textarea class="ed-textarea" id="ed-desc" placeholder="Note, azimut, osservazioni..."></textarea></div>
+      <button class="ed-save" onclick="savePoi()"><svg class="i"><use href="#i-check"/></svg>Salva punto</button>
     </div>
   </div>
 
   <!-- TAB BUSSOLA -->
   <div class="tab-content" id="tab-compass">
     <div id="compass-tab">
-      <button class="c-toggle" id="compass-toggle" onclick="toggleCompass()">&#x1F9ED; Mostra bussola</button>
+      <button class="c-toggle" id="compass-toggle" onclick="toggleCompass()">
+        <svg class="i"><use href="#i-compass"/></svg><span class="lbl-off">Mostra bussola</span><span class="lbl-on">Nascondi bussola</span>
+      </button>
 
       <div class="c-section">
-        <div class="c-section-title">Corpo</div>
-        <div class="c-value" id="body-display">000 <span>°</span></div>
+        <div class="c-head"><span class="c-section-title">Corpo</span><span class="c-value" id="body-display">000 <span>°</span></span></div>
         <input type="range" class="c-slider" id="body-slider" min="0" max="359" value="0"
                oninput="bodyAngle=parseInt(this.value);applyTransforms()"/>
-        <div class="c-btn-row">
-          <button class="c-btn" onclick="rotateBody(-1)">&#8722;1°</button>
-          <button class="c-btn" onclick="rotateBody(+1)">+1°</button>
-        </div>
-        <div class="c-input-row">
+        <div class="c-controls">
+          <button class="c-btn" onclick="rotateBody(-1)" title="Ruota di −1°">&#8722;1°</button>
           <input class="c-direct" id="body-input" type="number" min="0" max="359" placeholder="0–359"/>
           <button class="c-set" onclick="setBodyDirect()">Imposta</button>
+          <button class="c-btn" onclick="rotateBody(+1)" title="Ruota di +1°">+1°</button>
         </div>
+        <p class="c-info">Ruota la basetta: allinea il bordo alla linea tra i due punti.</p>
       </div>
 
       <div class="c-section">
-        <div class="c-section-title">Ghiera</div>
-        <div class="c-value" id="bezel-display">000 <span>°</span></div>
+        <div class="c-head"><span class="c-section-title">Ghiera</span><span class="c-value" id="bezel-display">000 <span>°</span></span></div>
         <input type="range" class="c-slider" id="bezel-slider" min="0" max="359" value="0"
                oninput="bezelAngle=parseInt(this.value);applyTransforms()"/>
-        <div class="c-btn-row">
-          <button class="c-btn" onclick="rotateBezel(-1)">&#8722;1°</button>
-          <button class="c-btn" onclick="rotateBezel(+1)">+1°</button>
-        </div>
-        <div class="c-input-row">
+        <div class="c-controls">
+          <button class="c-btn" onclick="rotateBezel(-1)" title="Ruota di −1°">&#8722;1°</button>
           <input class="c-direct" id="bezel-input" type="number" min="0" max="359" placeholder="0–359"/>
           <button class="c-set" onclick="setBezelDirect()">Imposta</button>
+          <button class="c-btn" onclick="rotateBezel(+1)" title="Ruota di +1°">+1°</button>
         </div>
+        <p class="c-info">Ruota la ghiera finché le linee N–S sono parallele ai meridiani della carta.</p>
       </div>
 
-      <div class="c-section">
-        <div class="c-section-title">Azimut risultante</div>
-        <div class="c-value" id="azimut-display">000 <span>°</span></div>
-        <button class="c-btn" style="margin-top:8px;width:100%" onclick="resetCompass()">&#8635; Reset</button>
+      <div class="c-section c-result">
+        <span class="c-section-title">Azimut risultante</span>
+        <div class="c-value c-value-xl" id="azimut-display">000 <span>°</span></div>
+        <button class="c-reset" onclick="resetCompass()"><svg class="i"><use href="#i-reset"/></svg>Azzera bussola</button>
       </div>
     </div>
   </div>
 
   <div id="statusbar">Pronto</div>
-</div>
+</aside>
 
 <script src="app.js"></script>
 </body>

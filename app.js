@@ -170,7 +170,18 @@ function renderPoiCard(p){
   const card=document.createElement("div");
   card.className="poi-card"+(p.id===selectedId?" selected":"");
   card.dataset.id=p.id;
-  card.innerHTML="<div class='poi-card-header'><div class='poi-dot' style='background:"+color+"'></div><div class='poi-card-name'>"+esc(p.name)+(p.value?" <span style='color:#9e9e9e;font-weight:400'>"+esc(p.value)+"</span>":"")+"</div><button class='poi-card-link' title='Collega a un altro punto'>&#x1F517;</button><button class='poi-card-del' data-id='"+p.id+"'>&#xD7;</button></div>"+(p.desc?"<div class='poi-card-desc'>"+esc(p.desc)+"</div>":"");
+  const type=COLORS[p.type]?p.type:"altro";  // solo tipi noti finiscono nella classe CSS
+  card.innerHTML=
+    "<div class='poi-card-header'>"+
+      "<span class='poi-dot t-"+type+"' style='background:"+color+"'></span>"+
+      "<div class='poi-card-text'>"+
+        "<div class='poi-card-name'>"+esc(p.name)+"</div>"+
+        (p.value?"<div class='poi-card-value'>"+esc(p.value)+"</div>":"")+
+      "</div>"+
+      "<button class='poi-card-link icon-btn sm' title='Collega a un altro punto'><svg class='i'><use href='#i-link'/></svg></button>"+
+      "<button class='poi-card-del icon-btn sm' title='Elimina punto'><svg class='i'><use href='#i-x'/></svg></button>"+
+    "</div>"+
+    (p.desc?"<div class='poi-card-desc'>"+esc(p.desc)+"</div>":"");
   card.querySelector(".poi-card-link").addEventListener("click",(e)=>{e.stopPropagation();startLink(p.id);});
   card.querySelector(".poi-card-del").addEventListener("click",(e)=>{e.stopPropagation();deletePoi(p.id);});
   card.addEventListener("click",()=>{selectPoi(p.id);openEditor(p.id);});
@@ -369,7 +380,8 @@ function toggleView(){
   if(hint&&!panoramaMode) hint.style.display="none";
   if(panoramaMode){ bodyAngle=0; }  // reset corpo, ghiera/azimut invariati
   const btn=document.getElementById("view-toggle");
-  btn.textContent=panoramaMode?"🗺 Mappa":"🏔 Panorama";
+  btn.classList.toggle("pano",panoramaMode);
+  mapWrap.classList.toggle("pano",panoramaMode);
   if(panoramaMode){
     if(!compassVisible){
       compassVisible=true;
@@ -520,7 +532,6 @@ function toggleCompass(){
   compassWrap.classList.toggle("visible",compassVisible);
   const btn=document.getElementById("compass-toggle");
   btn.classList.toggle("on",compassVisible);
-  btn.innerHTML=compassVisible?"&#x1F9ED; Nascondi bussola":"&#x1F9ED; Mostra bussola";
   setStatus(compassVisible?"Bussola attiva — trascina per spostarla":"Bussola nascosta");
 }
 

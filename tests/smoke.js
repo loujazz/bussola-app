@@ -74,6 +74,8 @@ const jsErrors = [];
   check(await page.isVisible("#panorama-canvas"), "il panorama compare");
   check(!(await page.isVisible("#map-img")), "la carta si nasconde");
   check(await page.evaluate(() => bodyAngle) === 0, "entrando il corpo riparte da 0°");
+  check(await page.$eval("#view-toggle", (b) => b.classList.contains("pano")), "l'interruttore segnala la vista panorama");
+  check(await page.isVisible("#compass-toggle .lbl-on"), "il pulsante bussola dice \"Nascondi\" mentre è visibile");
   const before = await page.evaluate(() => bodyAngle);
   await page.mouse.move(900, 600);
   await page.mouse.down();
