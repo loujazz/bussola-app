@@ -31,6 +31,12 @@ bussola, allineamento, panorama, reset e l'assenza di errori JavaScript.
 - Entrando nel panorama `bodyAngle` riparte da 0 (si guarda a Nord), la ghiera resta com'è
 - Trascinare il panorama ruota `bodyAngle` (90° per larghezza del canvas)
 - Quando allineato: linea rossa tratteggiata dalla punta DIR con il valore dell'azimut, e suggerimento verde in basso
+- Il paesaggio è definito in gradi di azimut e si richiude a 360° (rumore periodico: onde con numero intero di cicli per giro). Costruito una volta in `buildPanorama()`, disegnato in `drawPanorama()`
+- Livelli dal più lontano: catena lontana, catena principale (forma da `PEAKS`/`heightAt`), colline con foschia, bosco con conifere, prato
+- Il sole è fisso a 135° (Sud-Est) e fa da riferimento: i versanti sono illuminati in base alla sua direzione
+- Il canvas usa `devicePixelRatio`: dentro `drawPanorama()` si lavora sempre in pixel CSS (W, H, compassX/Y)
+- Durante il trascinamento usare `requestPanorama()` (un ridisegno per fotogramma); `drawPanorama()` diretto solo al cambio vista e al ridimensionamento
+- I punti appaiono come segnaposto all'azimut calcolato dal centro della carta (l'osservatore sta al centro)
 
 ## Dati
 - Punti e linee si salvano da soli nel browser (localStorage, chiave `bussola_stato_v1`) a ogni `renderAll()`
@@ -41,10 +47,9 @@ bussola, allineamento, panorama, reset e l'assenza di errori JavaScript.
 - Tema "topografico": verde bosco `--primary`, rosso bussola `--accent`, fondo carta `--paper`
 - Icone: `<symbol>` SVG in cima a `index.html`, usate con `<svg class="i"><use href="#i-nome"/></svg>`. Niente emoji nell'interfaccia
 - Etichette che cambiano con lo stato (Mostra/Nascondi bussola, Aggiungi/Annulla) sono due `<span class="lbl-off|lbl-on">` mostrate dal CSS in base alla classe `.on` / `.active`: il JS cambia solo la classe
-- La bussola SVG e il disegno del panorama non fanno parte del restyling: non modificarli senza richiesta esplicita
+- La bussola SVG non va modificata senza richiesta esplicita
 
 ## Idee future
-- Panorama più ricco (creste a più livelli, punti della carta come vette) — solo su richiesta
 - Carta con zoom e scala grafica
 - Modalità guidata con verifica dell'errore in gradi; azimut e distanza automatici sulle linee
 - Pubblicazione su GitHub Pages e uso offline

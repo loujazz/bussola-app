@@ -113,7 +113,7 @@ function renderAll(){
   renderLines();
   pois.forEach(p=>{renderPoiSvg(p);renderPoiCard(p);});
   saveState();
-  if(panoramaMode) drawPanorama();
+  if(panoramaMode) requestPanorama();
 }
 
 function renderPoiSvg(p){
@@ -257,6 +257,11 @@ const bezelGroup  = document.getElementById("bezel-group");
 
 const CX = 80, CY = 170;  // centro ghiera nel SVG
 
+// ══════════════════════════
+// PANORAMA
+// Il paesaggio è descritto in gradi di azimut (0–360) e si chiude su se stesso:
+// ruotando non ci sono giunture. La vista mostra 90° (FOV) centrati su bodyAngle.
+// ══════════════════════════
 const PEAKS = [
   {az:25,h:0.65,w:18},{az:60,h:0.35,w:13},{az:95,h:0.55,w:20},
   {az:135,h:0.75,w:23},{az:170,h:0.40,w:14},{az:200,h:0.58,w:16},
@@ -272,54 +277,208 @@ function heightAt(deg){
   return h;
 }
 
+const PANO_FONT='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const PANO_N=1440;                 // campioni per giro (4 per grado)
+const SUN={az:135, y:0.15};        // sole fisso a Sud-Est: aiuta a orientarsi
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+// Rumore periodico: onde con un numero intero di cicli per giro → si richiude a 360°.
+// "ridged" usa |sin| per creste aguzze.
+function periodicNoise(seed,kMin,kMax,rough,ridged){
+  const rnd=mulberry32(seed), arr=new Float32Array(PANO_N), waves=[];
+  for(let k=kMin;k<=kMax;k++) waves.push({k,a:Math.pow(k,-rough),p:rnd()*Math.PI*2});
+  let max=0;
+  for(let i=0;i<PANO_N;i++){
+    const t=i/PANO_N*Math.PI*2; let v=0;
+    for(const w of waves){const s=Math.sin(w.k*t+w.p); v+=w.a*(ridged?(0.5-Math.abs(s)):s);}
+    arr[i]=v; if(Math.abs(v)>max) max=Math.abs(v);
+  }
+  for(let i=0;i<PANO_N;i++) arr[i]/=max||1;
+  return arr;
+}
+function sampleArr(arr,deg){
+  const f=(((deg%360)+360)%360)/360*PANO_N, i=Math.floor(f), t=f-i;
+  return arr[i%PANO_N]*(1-t)+arr[(i+1)%PANO_N]*t;
+}
+
+let PANO=null;   // modello del paesaggio, costruito una volta sola
+function buildPanorama(){
+  const n=periodicNoise;
+  const farBase=n(11,2,7,1.0,false),  farDet=n(12,8,140,1.1,true);
+  const mainDet=n(21,6,160,1.05,true);
+  const midBase=n(31,3,10,1.0,false), midDet=n(32,10,120,1.2,false);
+  const nearBase=n(41,4,14,1.0,false),nearDet=n(42,14,90,1.3,false);
+  const forest=n(51,3,12,1.0,false),  snowN=n(61,10,80,1.0,false);
+  // base: abbassamento rispetto all'orizzonte (frazione di H); rise: altezza (frazione di MAXH)
+  const layers=[
+    {base:0,    rise:0.62, top:"#aebfcd", bottom:"#c3cfd8", snow:0.50, shade:0.14,
+     h:a=>0.42+0.22*sampleArr(farBase,a)+0.10*sampleArr(farDet,a),
+     shape:a=>0.22*sampleArr(farBase,a)},
+    {base:0,    rise:1.00, top:"#62788b", bottom:"#7d8f9d", snow:0.56, shade:0.30, main:true,
+     h:a=>heightAt(a)*(1+0.10*sampleArr(mainDet,a))+0.03*sampleArr(mainDet,a+90)+0.08,
+     shape:heightAt},
+    {base:0.035,rise:0.42, top:"#59735f", bottom:"#6b826c", haze:true,
+     h:a=>0.30+0.25*sampleArr(midBase,a)+0.07*sampleArr(midDet,a)},
+    {base:0.10, rise:0.30, top:"#3d5f3b", bottom:"#4d6f41", trees:true,
+     h:a=>0.30+0.28*sampleArr(nearBase,a)+0.06*sampleArr(nearDet,a)},
+    {base:0.215,rise:0.12, top:"#6f9a49", bottom:"#4f7735",
+     h:a=>0.50+0.35*sampleArr(nearBase,a+137)+0.15*sampleArr(nearDet,a+40)},
+  ];
+  // Alberi: macchie di bosco sulle colline vicine
+  const rnd=mulberry32(77), trees=[];
+  for(let a=0;a<360;a+=0.32){
+    const aa=a+rnd()*0.3;
+    if(sampleArr(forest,aa)>-0.15) trees.push({a:aa, dy:rnd(), s:0.6+rnd()*0.6, shade:rnd()});
+  }
+  // Nuvole
+  const clouds=[];
+  for(let i=0;i<9;i++) clouds.push({a:i*40+rnd()*25, y:0.06+rnd()*0.18, w:0.06+rnd()*0.08, blobs:
+    Array.from({length:5},()=>({dx:(rnd()-0.5)*1.6, dy:(rnd()-0.5)*0.35, r:0.35+rnd()*0.4}))});
+  return {layers, trees, clouds, snowN};
+}
+
 function resizePanorama(){
   const cv=document.getElementById("panorama-canvas");
   const r=mapWrap.getBoundingClientRect();
-  cv.width=Math.round(r.width); cv.height=Math.round(r.height);
+  const dpr=window.devicePixelRatio||1;   // nitido anche su schermi ad alta densità
+  cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
+  cv.dataset.dpr=dpr;
+}
+
+// Durante il trascinamento arrivano molti eventi: si ridisegna al massimo una volta per fotogramma
+let panoFrame=0;
+function requestPanorama(){
+  if(panoFrame) return;
+  panoFrame=requestAnimationFrame(()=>{ panoFrame=0; drawPanorama(); });
 }
 
 function drawPanorama(){
   const cv=document.getElementById("panorama-canvas");
   if(!cv||!panoramaMode) return;
+  if(!PANO) PANO=buildPanorama();
   const ctx=cv.getContext("2d");
-  const W=cv.width, H=cv.height;
+  const dpr=parseFloat(cv.dataset.dpr)||1;
+  ctx.setTransform(dpr,0,0,dpr,0,0);       // da qui si disegna in pixel CSS
+  const W=cv.width/dpr, H=cv.height/dpr;
   const FOV=90;
   const vDir=((bodyAngle%360)+360)%360;
+  const HRZ=H*0.65, MAXH=H*0.52;
+  const angAt=x=>vDir-FOV/2+(x/W)*FOV;
+  const xAt=az=>W/2+((((az-vDir+540)%360)-180)/FOV)*W;   // azimut → x (può uscire dallo schermo)
+  const sc=Math.min(W,H)/800;              // scala per dimensioni di sole, nuvole, alberi
 
-  const sky=ctx.createLinearGradient(0,0,0,H*0.65);
-  sky.addColorStop(0,"#1565c0"); sky.addColorStop(1,"#90caf9");
+  // Cielo
+  const sky=ctx.createLinearGradient(0,0,0,HRZ);
+  sky.addColorStop(0,"#3f78ad"); sky.addColorStop(0.55,"#94bbd8"); sky.addColorStop(1,"#e9e4d3");
   ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
 
-  const gnd=ctx.createLinearGradient(0,H*0.62,0,H);
-  gnd.addColorStop(0,"#558b2f"); gnd.addColorStop(1,"#33691e");
-  ctx.fillStyle=gnd; ctx.fillRect(0,H*0.62,W,H*0.38);
+  // Sole
+  const sx=xAt(SUN.az), sy=H*SUN.y;
+  if(sx>-300*sc&&sx<W+300*sc){
+    const glow=ctx.createRadialGradient(sx,sy,0,sx,sy,300*sc);
+    glow.addColorStop(0,"rgba(255,246,214,0.85)"); glow.addColorStop(0.12,"rgba(255,240,200,0.45)");
+    glow.addColorStop(1,"rgba(255,240,200,0)");
+    ctx.fillStyle=glow; ctx.fillRect(0,0,W,HRZ+40);
+    ctx.fillStyle="#fffbea"; ctx.beginPath(); ctx.arc(sx,sy,17*sc,0,Math.PI*2); ctx.fill();
+  }
 
-  const HRZ=H*0.65, MAXH=H*0.52;
-  function drawMtLayer(offset,colorTop,colorBase,scale){
-    ctx.beginPath(); ctx.moveTo(0,HRZ);
-    for(let x=0;x<=W;x++){
-      const ang=((vDir-FOV/2+(x/W)*FOV+offset)%360+360)%360;
-      ctx.lineTo(x, HRZ-heightAt(ang)*MAXH*scale);
+  // Nuvole
+  for(const c of PANO.clouds){
+    const cx=xAt(c.a), cw=c.w*W;
+    if(cx<-cw*1.5||cx>W+cw*1.5) continue;
+    for(const b of c.blobs){
+      const bx=cx+b.dx*cw, by=H*c.y+b.dy*cw*0.5, br=b.r*cw;
+      ctx.save(); ctx.translate(bx,by); ctx.scale(1,0.45);      // nuvole allungate
+      const g=ctx.createRadialGradient(0,0,0,0,0,br);
+      g.addColorStop(0,"rgba(255,255,255,0.6)"); g.addColorStop(0.6,"rgba(255,255,255,0.3)"); g.addColorStop(1,"rgba(255,255,255,0)");
+      ctx.fillStyle=g; ctx.fillRect(-br,-br,br*2,br*2);
+      ctx.restore();
     }
-    ctx.lineTo(W,HRZ); ctx.closePath();
-    const g=ctx.createLinearGradient(0,0,0,HRZ);
-    g.addColorStop(0,colorTop); g.addColorStop(1,colorBase);
+  }
+
+  // Catene montuose e colline, dalla più lontana alla più vicina
+  const ridgeOf=[];
+  PANO.layers.forEach((L,li)=>{
+    const baseY=HRZ+L.base*H;
+    const ys=new Float32Array(Math.ceil(W)+1), hs=new Float32Array(ys.length);
+    let minY=baseY;
+    for(let x=0;x<ys.length;x++){
+      const h=L.h(angAt(x)); hs[x]=h; ys[x]=baseY-h*L.rise*MAXH; if(ys[x]<minY) minY=ys[x];
+    }
+    ridgeOf[li]=ys;
+
+    if(L.haze){   // foschia nelle valli dietro le colline
+      const hz=ctx.createLinearGradient(0,HRZ-H*0.12,0,HRZ+H*0.03);
+      hz.addColorStop(0,"rgba(233,228,211,0)"); hz.addColorStop(0.7,"rgba(233,228,211,0.55)"); hz.addColorStop(1,"rgba(233,228,211,0.2)");
+      ctx.fillStyle=hz; ctx.fillRect(0,HRZ-H*0.12,W,H*0.15);
+    }
+
+    ctx.beginPath(); ctx.moveTo(0,H);
+    for(let x=0;x<ys.length;x++) ctx.lineTo(x,ys[x]);
+    ctx.lineTo(W,H); ctx.closePath();
+    const g=ctx.createLinearGradient(0,minY,0,baseY);
+    g.addColorStop(0,L.top); g.addColorStop(1,L.bottom);
     ctx.fillStyle=g; ctx.fill();
-  }
-  drawMtLayer(15,"#546e7a","#607d8b",0.75);
-  drawMtLayer(0,"#37474f","#455a64",1.00);
 
-  ctx.fillStyle="rgba(255,255,255,0.7)";
-  for(let x=0;x<=W;x++){
-    const ang=((vDir-FOV/2+(x/W)*FOV)%360+360)%360;
-    const h=heightAt(ang);
-    if(h>0.58){
-      const y=HRZ-h*MAXH;
-      const snowH=(h-0.58)/0.42*MAXH*0.22;
-      ctx.fillRect(x,y,1,snowH);
+    if(L.snow){   // neve sopra una quota irregolare
+      ctx.beginPath(); ctx.moveTo(0,ys[0]);
+      for(let x=0;x<ys.length;x++) ctx.lineTo(x,ys[x]);
+      for(let x=ys.length-1;x>=0;x--){
+        const line=L.snow+0.05*sampleArr(PANO.snowN,angAt(x));
+        const depth=Math.max(0,hs[x]-line)*L.rise*MAXH*0.9;
+        ctx.lineTo(x,ys[x]+depth);
+      }
+      ctx.closePath(); ctx.fillStyle="rgba(244,247,250,0.93)"; ctx.fill();
     }
-  }
 
+    if(L.shade){  // versanti al sole più chiari, in ombra più scuri (dalla forma generale)
+      if(!PANO.shadeCv) PANO.shadeCv=document.createElement("canvas");
+      const sh=PANO.shadeCv;
+      if(sh.width!==cv.width||sh.height!==cv.height){ sh.width=cv.width; sh.height=cv.height; }
+      const sx2=sh.getContext("2d");
+      sx2.setTransform(dpr,0,0,dpr,0,0); sx2.clearRect(0,0,W,H);
+      for(const pass of [1,-1]){
+        sx2.fillStyle=pass>0?"#fff4dc":"#18263a";
+        for(let x=0;x<ys.length;x++){
+          const a=angAt(x);
+          const slope=L.shape(a+4)-L.shape(a-4);
+          const sunSide=Math.sin((SUN.az-a)*Math.PI/180);   // 0 con sole davanti o dietro
+          const lit=-slope*sunSide;
+          if(Math.sign(lit)!==pass) continue;
+          sx2.globalAlpha=Math.min(L.shade,Math.abs(lit)*3);
+          sx2.fillRect(x,ys[x],1,baseY-ys[x]+2);
+        }
+      }
+      sx2.globalAlpha=1;
+      sx2.globalCompositeOperation="destination-in";   // sfuma l'effetto scendendo dalla cresta
+      const fade=sx2.createLinearGradient(0,minY,0,baseY);
+      fade.addColorStop(0,"rgba(0,0,0,1)"); fade.addColorStop(0.75,"rgba(0,0,0,0.35)"); fade.addColorStop(1,"rgba(0,0,0,0)");
+      sx2.fillStyle=fade; sx2.fillRect(0,0,W,H);
+      sx2.globalCompositeOperation="source-over";
+      ctx.drawImage(sh,0,0,W,H);
+    }
+
+    if(L.trees){  // conifere sulle colline vicine
+      for(const t of PANO.trees){
+        const tx=xAt(t.a);
+        if(tx<-10||tx>W+10) continue;
+        const xi=Math.max(0,Math.min(ys.length-1,Math.round(tx)));
+        const by=ys[xi]+t.dy*H*0.035+3;
+        const th=(9+t.s*12)*sc, tw=th*0.42;
+        ctx.fillStyle=t.shade>0.5?"#24432a":"#2e5233";
+        ctx.beginPath(); ctx.moveTo(tx,by-th); ctx.lineTo(tx+tw,by); ctx.lineTo(tx-tw,by); ctx.closePath(); ctx.fill();
+      }
+    }
+  });
+
+  // Vignettatura leggera ai bordi
+  const vg=ctx.createRadialGradient(W/2,H*0.55,Math.min(W,H)*0.35,W/2,H*0.55,Math.max(W,H)*0.8);
+  vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,0.22)");
+  ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+
+  // Punti della carta: segnaposto con nome, all'azimut del punto visto dal centro della carta
+  const mainIdx=PANO.layers.findIndex(L=>L.main);
   for(const p of pois){
     const dx=p.rx-0.5, dy=-(p.ry-0.5);
     const poiAz=((Math.atan2(dx,dy)*180/Math.PI)+360)%360;
@@ -327,10 +486,27 @@ function drawPanorama(){
     if(Math.abs(dv)>FOV/2-4) continue;
     const px=W/2+(dv/FOV)*W;
     const color=COLORS[p.type]||"#f39c12";
-    ctx.strokeStyle=color; ctx.lineWidth=2;
-    ctx.beginPath(); ctx.moveTo(px,H*0.72); ctx.lineTo(px,H*0.58); ctx.stroke();
-    ctx.fillStyle=color; ctx.font="bold 11px Segoe UI"; ctx.textAlign="center";
-    ctx.fillText(p.name,px,H*0.56);
+    const ridge=ridgeOf[mainIdx][Math.max(0,Math.min(ridgeOf[mainIdx].length-1,Math.round(px)))];
+    const labelY=Math.max(30,ridge-30), baseY=H*0.80;
+    ctx.save();
+    ctx.font="600 12.5px "+PANO_FONT;
+    const tw=ctx.measureText(p.name).width, pw=tw+30, ph=24, lx=px-pw/2, ly=labelY-ph/2;
+    // asta
+    ctx.strokeStyle="rgba(255,255,255,0.9)"; ctx.lineWidth=1.5;
+    ctx.shadowColor="rgba(0,0,0,0.35)"; ctx.shadowBlur=3;
+    ctx.beginPath(); ctx.moveTo(px,labelY+ph/2); ctx.lineTo(px,baseY); ctx.stroke();
+    // base
+    ctx.fillStyle=color; ctx.beginPath(); ctx.ellipse(px,baseY,5,2.5,0,0,Math.PI*2); ctx.fill();
+    // etichetta
+    ctx.shadowColor="rgba(0,0,0,0.25)"; ctx.shadowBlur=8; ctx.shadowOffsetY=2;
+    ctx.fillStyle="rgba(255,255,255,0.96)";
+    ctx.beginPath(); ctx.moveTo(lx+ph/2,ly); ctx.arcTo(lx+pw,ly,lx+pw,ly+ph,ph/2); ctx.arcTo(lx+pw,ly+ph,lx,ly+ph,ph/2);
+    ctx.arcTo(lx,ly+ph,lx,ly,ph/2); ctx.arcTo(lx,ly,lx+pw,ly,ph/2); ctx.closePath(); ctx.fill();
+    ctx.shadowColor="transparent";
+    ctx.fillStyle=color; ctx.beginPath(); ctx.arc(lx+12,labelY,4,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#16302a"; ctx.textAlign="left"; ctx.textBaseline="middle";
+    ctx.fillText(p.name,lx+21,labelY+0.5);
+    ctx.restore();
   }
   // Linea azimut dalla freccia DIR (solo quando allineato)
   if(compassVisible){
@@ -360,7 +536,7 @@ function drawPanorama(){
       const perpX=-dirY, perpY=dirX;
       const lx=endX+perpX*22, ly=endY+perpY*22;
       ctx.shadowColor="rgba(0,0,0,0.7)"; ctx.shadowBlur=6;
-      ctx.fillStyle="#ffffff"; ctx.font="bold 17px Segoe UI";
+      ctx.fillStyle="#ffffff"; ctx.font="700 17px "+PANO_FONT;
       ctx.textAlign="center"; ctx.textBaseline="middle";
       ctx.fillText(fmt(az)+"°", lx, ly);
       ctx.restore();
@@ -502,7 +678,7 @@ function applyTransforms(){
     if(aligned){statusEl.textContent="✓ ALLINEATO";statusEl.setAttribute("fill","#43a047");}
     else{const dir=alignGap>0?"←":"→";statusEl.textContent=dir+" "+Math.abs(Math.round(alignGap))+"°";statusEl.setAttribute("fill",Math.abs(alignGap)<12?"#f9a825":"#e53935");}
   }
-  if(panoramaMode) drawPanorama();
+  if(panoramaMode) requestPanorama();
   const hint=document.getElementById("direction-hint");
   if(hint) hint.style.display=(panoramaMode&&aligned)?"block":"none";
 }
